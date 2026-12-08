@@ -23,6 +23,10 @@ class Config:
     anthropic_api_key = os.getenv("ANTHROPIC_API_KEY", "")
     grok_api_key = os.getenv("GROK_API_KEY", "")
     lm_studio_url = os.getenv("LM_STUDIO_URL", "http://localhost:1234")
+    # Model names are config, not code, so upgrading a model needs no code change
+    anthropic_model = os.getenv("ANTHROPIC_MODEL") or "claude-sonnet-5-5"
+    grok_model = os.getenv("GROK_MODEL") or "grok-3"
+    local_model = os.getenv("LOCAL_MODEL") or "google/gemma-3-12b"
 
     # Services
     n8n_url = os.getenv("N8N_URL", "http://localhost:5678")

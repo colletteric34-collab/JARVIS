@@ -28,7 +28,7 @@ class AIRouter:
                 "type": "anthropic",
                 "url": "https://api.anthropic.com/v1/messages",
                 "key": cfg.anthropic_api_key,
-                "model": "claude-sonnet-4-20250514",
+                "model": cfg.anthropic_model,
                 "status": "ready",
             }
         # LM Studio is always available locally
@@ -37,7 +37,7 @@ class AIRouter:
             "type": "openai_compat",
             "url": f"{cfg.lm_studio_url}/v1/chat/completions",
             "key": "not-needed",
-            "model": "google/gemma-3-12b",
+            "model": cfg.local_model,
             "status": "ready",
         }
         if cfg.grok_api_key:
@@ -46,7 +46,7 @@ class AIRouter:
                 "type": "openai_compat",
                 "url": "https://api.x.ai/v1/chat/completions",
                 "key": cfg.grok_api_key,
-                "model": "grok-3",
+                "model": cfg.grok_model,
                 "status": "ready",
             }
         self.active_provider = "claude" if "claude" in self.providers else "local"
