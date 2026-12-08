@@ -1,0 +1,27 @@
+# Secrets — never commit
+.env
+*.pem
+*.key
+
+# Local data
+database/
+logs/
+.jarvis.pid
+
+# Python
+.venv/
+venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Backups and old files
+archive/
+*.bak
+*.bak.*
+
+# macOS
+.DS_Store
+
+# Claude Code local settings
+.claude/settings.local.json

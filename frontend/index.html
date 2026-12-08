@@ -1,0 +1,1698 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>JARVIS</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Rajdhani:wght@300;400;500;600;700&family=Share+Tech+Mono&display=swap');
+
+:root {
+  --bg: #0a0e17;
+  --bg2: #0f1420;
+  --bg3: #141a28;
+  --panel: #111827;
+  --border: #1e3a5f;
+  --border-glow: #0ea5e9;
+  --text: #e2e8f0;
+  --text-dim: #64748b;
+  --accent: #0ea5e9;
+  --accent2: #06b6d4;
+  --success: #22c55e;
+  --warning: #eab308;
+  --error: #ef4444;
+  --glow: rgba(14, 165, 233, 0.15);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Rajdhani', sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100vh;
+  overflow-x: hidden;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background:
+    linear-gradient(rgba(14,165,233,0.03) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(14,165,233,0.03) 1px, transparent 1px);
+  background-size: 40px 40px;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.app { position: relative; z-index: 1; display: flex; flex-direction: column; min-height: 100vh; }
+
+.topbar {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 24px; background: var(--bg2); border-bottom: 1px solid var(--border);
+}
+.topbar-left { display: flex; align-items: center; gap: 16px; }
+.logo { font-family: 'Share Tech Mono', monospace; font-size: 24px; color: var(--accent); letter-spacing: 4px; }
+.status-pill {
+  display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 20px;
+  background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3);
+  font-size: 12px; color: var(--success); text-transform: uppercase; letter-spacing: 1px;
+}
+.status-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite; }
+@keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+.topbar-right { display: flex; align-items: center; gap: 12px; }
+.emergency-btn {
+  background: rgba(239,68,68,0.15); border: 1px solid var(--error); color: var(--error);
+  padding: 6px 16px; border-radius: 6px; cursor: pointer; font-family: inherit;
+  font-size: 12px; letter-spacing: 1px; text-transform: uppercase; transition: all 0.2s;
+}
+.emergency-btn:hover { background: var(--error); color: white; }
+.provider-select {
+  background: var(--bg3); border: 1px solid var(--border); color: var(--text);
+  padding: 6px 12px; border-radius: 6px; font-family: inherit; font-size: 13px;
+}
+
+.nav {
+  display: flex; gap: 2px; padding: 0 24px;
+  background: var(--bg2); border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+}
+.nav-btn {
+  background: none; border: none; color: var(--text-dim); padding: 10px 20px;
+  font-family: inherit; font-size: 13px; cursor: pointer;
+  letter-spacing: 1px; text-transform: uppercase; transition: all 0.2s;
+  border-bottom: 2px solid transparent; white-space: nowrap;
+}
+.nav-btn:hover { color: var(--text); }
+.nav-btn.active { color: var(--accent); border-bottom-color: var(--accent); }
+
+.main { flex: 1; padding: 20px 24px; }
+
+.panel {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  overflow: hidden; transition: border-color 0.3s;
+}
+.panel:hover { border-color: var(--border-glow); }
+.panel-header {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 12px 16px; background: var(--bg3); border-bottom: 1px solid var(--border);
+  font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--accent);
+}
+.panel-body { padding: 16px; }
+
+.command-grid {
+  display: grid; grid-template-columns: 1fr 400px; grid-template-rows: auto 1fr; gap: 20px;
+  min-height: calc(100vh - 160px);
+}
+@media (max-width: 900px) { .command-grid { grid-template-columns: 1fr; } }
+
+.jarvis-core { display: flex; flex-direction: column; align-items: center; padding: 32px 16px; gap: 20px; }
+.orb-container { position: relative; width: 160px; height: 160px; }
+.orb {
+  width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, var(--accent2), var(--accent), #0369a1);
+  box-shadow: 0 0 60px var(--glow), 0 0 120px rgba(14,165,233,0.08);
+  animation: orb-breathe 4s ease-in-out infinite;
+  transition: box-shadow 0.3s;
+}
+.orb.listening {
+  animation: orb-listen 1.5s ease-in-out infinite;
+  box-shadow: 0 0 80px rgba(14,165,233,0.4), 0 0 160px rgba(14,165,233,0.15);
+}
+.orb.thinking {
+  animation: orb-think 0.8s ease-in-out infinite;
+  box-shadow: 0 0 60px rgba(234,179,8,0.3), 0 0 120px rgba(234,179,8,0.1);
+}
+@keyframes orb-breathe { 0%,100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+@keyframes orb-listen { 0%,100% { transform: scale(1); } 50% { transform: scale(1.08); } }
+@keyframes orb-think { 0%,100% { transform: scale(1) rotate(0); } 50% { transform: scale(1.05) rotate(2deg); } }
+
+.orb-ring {
+  position: absolute; inset: -12px; border-radius: 50%;
+  border: 1px solid rgba(14,165,233,0.2); animation: ring-rotate 20s linear infinite;
+}
+.orb-ring::after {
+  content: ''; position: absolute; top: -2px; left: 50%; width: 4px; height: 4px;
+  background: var(--accent); border-radius: 50%;
+}
+@keyframes ring-rotate { to { transform: rotate(360deg); } }
+
+.jarvis-status { text-align: center; }
+.jarvis-status h2 { font-size: 14px; letter-spacing: 3px; color: var(--accent); text-transform: uppercase; }
+.jarvis-status p { font-size: 13px; color: var(--text-dim); margin-top: 4px; }
+
+.btn-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.btn-primary {
+  background: var(--accent); border: none; color: white; padding: 10px 20px;
+  border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 13px;
+  letter-spacing: 1px; text-transform: uppercase; transition: all 0.2s;
+}
+.btn-primary:hover { background: var(--accent2); }
+.btn-secondary { background: var(--bg3); border: 1px solid var(--border); color: var(--text); }
+.btn-secondary:hover { border-color: var(--accent); color: var(--accent); }
+
+.chat-panel { display: flex; flex-direction: column; }
+.chat-messages {
+  flex: 1; padding: 16px; overflow-y: auto; max-height: calc(100vh - 320px);
+  display: flex; flex-direction: column; gap: 12px;
+}
+.msg { padding: 10px 14px; border-radius: 8px; font-size: 14px; line-height: 1.5; max-width: 90%; word-wrap: break-word; }
+.msg.user { background: rgba(14,165,233,0.1); border: 1px solid rgba(14,165,233,0.2); align-self: flex-end; }
+.msg.assistant { background: var(--bg3); border: 1px solid var(--border); align-self: flex-start; }
+.msg-agent { font-size: 10px; color: var(--accent); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 4px; }
+.msg-routed { font-size: 10px; color: var(--text-dim); font-style: italic; margin-top: 4px; }
+
+.chat-input-row {
+  display: flex; gap: 8px; padding: 12px 16px;
+  background: var(--bg3); border-top: 1px solid var(--border);
+}
+.chat-input {
+  flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+  padding: 10px 14px; border-radius: 6px; font-family: inherit; font-size: 14px;
+  outline: none; transition: border-color 0.2s;
+}
+.chat-input:focus { border-color: var(--accent); }
+
+.stats-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; grid-column: 1 / -1; }
+.stat-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  padding: 14px 16px; text-align: center; transition: border-color 0.3s;
+}
+.stat-card:hover { border-color: var(--accent); }
+.stat-value { font-size: 28px; font-weight: 600; color: var(--accent); font-family: 'Share Tech Mono', monospace; }
+.stat-label { font-size: 11px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-top: 4px; }
+
+.agents-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.agent-card {
+  background: var(--panel); border: 1px solid var(--border); border-radius: 8px;
+  padding: 20px; transition: all 0.3s;
+}
+.agent-card:hover { border-color: var(--accent); transform: translateY(-2px); }
+.agent-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.agent-name { font-size: 16px; font-weight: 600; letter-spacing: 1px; }
+.agent-status { display: flex; align-items: center; gap: 6px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; }
+.dot { width: 6px; height: 6px; border-radius: 50%; display: inline-block; }
+.dot.idle { background: var(--text-dim); }
+.dot.working { background: var(--success); animation: pulse 1s infinite; }
+.dot.error { background: var(--error); }
+.dot.stopped { background: var(--warning); }
+.agent-role { font-size: 13px; color: var(--text-dim); margin-bottom: 12px; }
+.agent-tools { display: flex; flex-wrap: wrap; gap: 6px; }
+.tool-tag {
+  padding: 2px 8px; border-radius: 4px; font-size: 11px;
+  background: rgba(14,165,233,0.1); color: var(--accent); border: 1px solid rgba(14,165,233,0.2);
+}
+.agent-task-input { display: flex; gap: 8px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); }
+.agent-task-input input {
+  flex: 1; background: var(--bg); border: 1px solid var(--border); color: var(--text);
+  padding: 8px 12px; border-radius: 6px; font-family: inherit; font-size: 13px; outline: none;
+}
+.agent-task-input button {
+  background: var(--accent); border: none; color: white; padding: 8px 14px;
+  border-radius: 6px; cursor: pointer; font-family: inherit; font-size: 12px;
+}
+
+.memory-layout { display: grid; grid-template-columns: 180px 1fr 320px; gap: 16px; }
+@media (max-width: 900px) { .memory-layout { grid-template-columns: 1fr; } }
+.memory-cats { display: flex; flex-direction: column; gap: 4px; }
+.cat-btn {
+  background: none; border: 1px solid var(--border); color: var(--text-dim);
+  padding: 8px 14px; border-radius: 6px; cursor: pointer; text-align: left;
+  font-family: inherit; font-size: 13px; transition: all 0.2s;
+}
+.cat-btn:hover, .cat-btn.active { background: var(--bg3); color: var(--accent); border-color: var(--accent); }
+.memory-list { display: flex; flex-direction: column; gap: 8px; }
+.memory-item { background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 12px 14px; }
+.memory-item-cat { font-size: 10px; color: var(--accent); letter-spacing: 1px; text-transform: uppercase; }
+.memory-item-content { font-size: 14px; margin-top: 4px; line-height: 1.5; }
+.memory-item-time { font-size: 11px; color: var(--text-dim); margin-top: 6px; }
+.memory-item.selected { border-color: var(--accent); background: rgba(14,165,233,0.05); }
+.memory-item { cursor: pointer; transition: all 0.2s; }
+.memory-item:hover { border-color: var(--border-glow); }
+.memory-meta { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+.memory-score { font-size: 10px; padding: 1px 6px; border-radius: 3px; background: rgba(14,165,233,0.15); color: var(--accent); font-family: 'Share Tech Mono', monospace; }
+.memory-imp { font-size: 10px; padding: 1px 6px; border-radius: 3px; font-family: 'Share Tech Mono', monospace; }
+.imp-high { background: rgba(239,68,68,0.15); color: var(--error); }
+.imp-med { background: rgba(234,179,8,0.15); color: var(--warning); }
+.imp-low { background: rgba(100,116,139,0.15); color: var(--text-dim); }
+.detail-row { padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+.detail-label { font-size: 11px; color: var(--text-dim); letter-spacing: 1px; text-transform: uppercase; margin-bottom: 2px; }
+.detail-value { color: var(--text); font-family: 'Share Tech Mono', monospace; }
+.detail-actions { display: flex; gap: 8px; margin-top: 12px; }
+.btn-danger { background: rgba(239,68,68,0.15); border: 1px solid var(--error); color: var(--error); }
+.btn-danger:hover { background: var(--error); color: white; }
+
+.workflow-list { display: flex; flex-direction: column; gap: 8px; }
+.workflow-item {
+  display: flex; align-items: center; justify-content: space-between;
+  background: var(--bg3); border: 1px solid var(--border); border-radius: 6px; padding: 12px 16px;
+}
+.wf-name { font-size: 14px; font-weight: 500; }
+.wf-status { font-size: 11px; padding: 3px 10px; border-radius: 12px; letter-spacing: 1px; text-transform: uppercase; }
+.wf-status.active { background: rgba(34,197,94,0.1); color: var(--success); border: 1px solid rgba(34,197,94,0.3); }
+.wf-status.inactive { background: rgba(100,116,139,0.1); color: var(--text-dim); border: 1px solid rgba(100,116,139,0.3); }
+
+.log-list { display: flex; flex-direction: column; gap: 4px; max-height: 600px; overflow-y: auto; }
+.log-entry {
+  display: grid; grid-template-columns: 100px 100px 1fr auto; gap: 12px; padding: 8px 12px;
+  border-radius: 4px; font-size: 13px; font-family: 'Share Tech Mono', monospace;
+  background: var(--bg3); border: 1px solid transparent;
+}
+.log-entry:hover { border-color: var(--border); }
+.log-time { color: var(--text-dim); }
+.log-agent { color: var(--accent); }
+@media (max-width: 700px) { .log-entry { grid-template-columns: 80px 1fr; } .log-entry > :nth-child(4) { display: none; } }
+
+.settings-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(380px, 1fr)); gap: 16px; }
+.setting-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 10px 0; border-bottom: 1px solid var(--border);
+}
+.setting-label { font-size: 14px; }
+.setting-value { font-size: 13px; color: var(--accent); font-family: 'Share Tech Mono', monospace; }
+
+/* Activity feed on command center */
+.activity-feed { max-height: 200px; overflow-y: auto; }
+.feed-item { font-size: 12px; padding: 6px 0; border-bottom: 1px solid rgba(30,58,95,0.3); color: var(--text-dim); }
+.feed-item .feed-agent { color: var(--accent); }
+.feed-item .feed-time { color: var(--text-dim); font-family: 'Share Tech Mono', monospace; font-size: 11px; }
+
+.task-status { font-family: 'Share Tech Mono', monospace; }
+.task-status.pending { color: var(--text-dim); }
+.task-status.running { color: var(--warning); }
+.task-status.completed { color: var(--success); }
+.task-status.failed { color: var(--error); }
+
+.page { display: none; }
+.page.active { display: block; }
+
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+.voice-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.voice-state-display { text-align: center; padding: 16px 0; }
+.voice-indicator { display: inline-flex; flex-direction: column; align-items: center; gap: 8px; }
+.voice-state-label { font-family: 'Share Tech Mono', monospace; font-size: 18px; font-weight: 600; letter-spacing: 2px; color: var(--text-dim); transition: color 0.3s; }
+.voice-state-label.listening { color: var(--accent); }
+.voice-state-label.thinking { color: var(--warning); }
+.voice-state-label.speaking { color: var(--success); }
+.voice-state-label.error { color: var(--error); }
+.voice-stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px; }
+.voice-controls { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+.voice-setting { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.voice-setting label { font-size: 14px; }
+.voice-setting select { background: var(--bg2); color: var(--text); border: 1px solid var(--border); padding: 4px 8px; border-radius: 4px; font-family: inherit; }
+.voice-setting input[type="range"] { width: 140px; accent-color: var(--accent); }
+.toggle { position: relative; display: inline-block; width: 40px; height: 22px; cursor: pointer; }
+.toggle input { opacity: 0; width: 0; height: 0; }
+.toggle-slider { position: absolute; inset: 0; background: var(--bg2); border: 1px solid var(--border); border-radius: 11px; transition: 0.3s; }
+.toggle-slider::before { content: ''; position: absolute; width: 16px; height: 16px; left: 2px; top: 2px; background: var(--text-dim); border-radius: 50%; transition: 0.3s; }
+.toggle input:checked + .toggle-slider { background: var(--accent); border-color: var(--accent); }
+.toggle input:checked + .toggle-slider::before { transform: translateX(18px); background: white; }
+.voice-conversation { max-height: 400px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; }
+.voice-msg { padding: 8px 12px; border-radius: 8px; max-width: 80%; font-size: 14px; line-height: 1.4; }
+.voice-msg.user { background: var(--accent); color: white; align-self: flex-end; border-bottom-right-radius: 2px; }
+.voice-msg.assistant { background: var(--bg3); color: var(--text); align-self: flex-start; border-bottom-left-radius: 2px; border: 1px solid var(--border); }
+.btn-sm { font-size: 12px; padding: 4px 10px; }
+@media (max-width: 768px) { .voice-grid { grid-template-columns: 1fr; } .voice-stats-row { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 768px) { #page-computer > div:nth-child(2), #page-agent-activity > div:nth-child(2) { grid-template-columns: 1fr !important; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div class="topbar-left">
+      <div class="logo">JARVIS</div>
+      <div class="status-pill" id="statusPill">
+        <div class="status-dot"></div>
+        <span id="statusText">ONLINE</span>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <select class="provider-select" id="providerSelect" onchange="setProvider(this.value)">
+        <option value="local">LM Studio (Local)</option>
+        <option value="claude">Claude</option>
+        <option value="grok">Grok</option>
+      </select>
+      <button class="emergency-btn" onclick="emergencyStop()">EMERGENCY STOP</button>
+    </div>
+  </div>
+
+  <div class="nav">
+    <button class="nav-btn active" data-page="command" onclick="showPage('command')">Command Center</button>
+    <button class="nav-btn" data-page="agents" onclick="showPage('agents')">Agents</button>
+    <button class="nav-btn" data-page="memory" onclick="showPage('memory')">Memory</button>
+    <button class="nav-btn" data-page="automations" onclick="showPage('automations')">Automations</button>
+    <button class="nav-btn" data-page="voice" onclick="showPage('voice')">Voice</button>
+    <button class="nav-btn" data-page="computer" onclick="showPage('computer')">Computer</button>
+    <button class="nav-btn" data-page="agent-activity" onclick="showPage('agent-activity')">Agent Activity</button>
+    <button class="nav-btn" data-page="activity" onclick="showPage('activity')">Action Log</button>
+    <button class="nav-btn" data-page="events" onclick="showPage('events')">Events</button>
+    <button class="nav-btn" data-page="watchdog" onclick="showPage('watchdog')">Watchdog</button>
+    <button class="nav-btn" data-page="scheduler" onclick="showPage('scheduler')">Scheduler</button>
+    <button class="nav-btn" data-page="intelligence" onclick="showPage('intelligence')">Intelligence</button>
+    <button class="nav-btn" data-page="settings" onclick="showPage('settings')">Settings</button>
+  </div>
+
+  <div class="main">
+    <!-- COMMAND CENTER -->
+    <div class="page active" id="page-command">
+      <div class="command-grid">
+        <div class="panel">
+          <div class="panel-header">JARVIS CORE</div>
+          <div class="panel-body jarvis-core">
+            <div class="orb-container">
+              <div class="orb-ring"></div>
+              <div class="orb" id="jarvisOrb"></div>
+            </div>
+            <div class="jarvis-status">
+              <h2 id="jarvisMode">STANDBY</h2>
+              <p id="jarvisTask">Awaiting instructions</p>
+            </div>
+            <div class="btn-row">
+              <button class="btn-primary" onclick="toggleListening()" id="micBtn">LISTEN</button>
+              <button class="btn-primary btn-secondary" onclick="getBriefing()">BRIEFING</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel chat-panel">
+          <div class="panel-header">
+            COMMUNICATION
+            <span style="color:var(--text-dim);font-size:10px" id="chatAgent">AUTO-ROUTE</span>
+          </div>
+          <div class="chat-messages" id="chatMessages"></div>
+          <div class="chat-input-row">
+            <input class="chat-input" id="chatInput" placeholder="Talk to JARVIS..." onkeydown="if(event.key==='Enter')sendChat()">
+            <button class="btn-primary" onclick="sendChat()">SEND</button>
+          </div>
+        </div>
+
+        <div class="stats-row">
+          <div class="stat-card"><div class="stat-value" id="statAgents">7</div><div class="stat-label">Agents</div></div>
+          <div class="stat-card"><div class="stat-value" id="statMemories">0</div><div class="stat-label">Memories</div></div>
+          <div class="stat-card"><div class="stat-value" id="statTasks">0</div><div class="stat-label">Tasks</div></div>
+          <div class="stat-card"><div class="stat-value" id="statN8n">-</div><div class="stat-label">Workflows</div></div>
+          <div class="stat-card"><div class="stat-value" id="statProvider">LOCAL</div><div class="stat-label">AI Provider</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGENTS -->
+    <div class="page" id="page-agents">
+      <div class="agents-grid" id="agentsGrid"></div>
+    </div>
+
+    <!-- MEMORY -->
+    <div class="page" id="page-memory">
+      <!-- Stats Row -->
+      <div class="stats-row" style="margin-bottom:20px" id="memStatsRow">
+        <div class="stat-card"><div class="stat-value" id="memTotal">-</div><div class="stat-label">Total Memories</div></div>
+        <div class="stat-card"><div class="stat-value" id="memVectors">-</div><div class="stat-label">Vector Points</div></div>
+        <div class="stat-card"><div class="stat-value" id="memQdrant">-</div><div class="stat-label">Qdrant</div></div>
+        <div class="stat-card"><div class="stat-value" id="memModel" style="font-size:14px">-</div><div class="stat-label">Embedding Model</div></div>
+        <div class="stat-card"><div class="stat-value" id="memRecent">-</div><div class="stat-label">Last 24h</div></div>
+      </div>
+
+      <!-- Search + Actions -->
+      <div style="margin-bottom:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+        <input class="chat-input" id="memorySearch" placeholder="Semantic search..." style="flex:1;min-width:200px;max-width:500px" onkeydown="if(event.key==='Enter')searchMemoryAPI()">
+        <button class="btn-primary" onclick="searchMemoryAPI()">SEARCH</button>
+        <button class="btn-primary btn-secondary" onclick="showCreateMemory()">+ NEW MEMORY</button>
+        <button class="btn-primary btn-secondary" onclick="syncMemories()" id="syncBtn">SYNC TO QDRANT</button>
+      </div>
+
+      <!-- Create/Edit Modal -->
+      <div id="memoryModal" style="display:none;margin-bottom:16px">
+        <div class="panel">
+          <div class="panel-header"><span id="modalTitle">NEW MEMORY</span><button onclick="closeMemoryModal()" style="background:none;border:none;color:var(--text-dim);cursor:pointer;font-size:16px">&times;</button></div>
+          <div class="panel-body" style="display:flex;flex-direction:column;gap:12px">
+            <input type="hidden" id="editMemId">
+            <div style="display:flex;gap:12px;flex-wrap:wrap">
+              <select class="provider-select" id="memCategory" style="min-width:140px">
+                <option value="fact">Fact</option>
+                <option value="preference">Preference</option>
+                <option value="goal">Goal</option>
+                <option value="project">Project</option>
+                <option value="decision">Decision</option>
+                <option value="workflow">Workflow</option>
+                <option value="system">System</option>
+                <option value="context">Context</option>
+                <option value="briefing">Briefing</option>
+                <option value="person">Person</option>
+              </select>
+              <div style="display:flex;align-items:center;gap:6px">
+                <label style="font-size:12px;color:var(--text-dim);letter-spacing:1px">IMPORTANCE</label>
+                <input type="range" id="memImportance" min="1" max="10" value="5" style="width:100px">
+                <span id="memImpVal" style="font-family:'Share Tech Mono';color:var(--accent);min-width:20px">5</span>
+              </div>
+            </div>
+            <textarea class="chat-input" id="memContent" rows="3" placeholder="Memory content..." style="resize:vertical"></textarea>
+            <div style="display:flex;gap:8px">
+              <button class="btn-primary" onclick="saveMemoryForm()" id="memSaveBtn">SAVE</button>
+              <button class="btn-primary btn-secondary" onclick="closeMemoryModal()">CANCEL</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Main Layout -->
+      <div class="memory-layout" style="grid-template-columns:180px 1fr 320px">
+        <!-- Categories -->
+        <div class="memory-cats">
+          <button class="cat-btn active" onclick="loadMemoriesAPI(null, this)">All</button>
+        </div>
+
+        <!-- Memory List -->
+        <div class="memory-list" id="memoryList" style="max-height:calc(100vh - 400px);overflow-y:auto"></div>
+
+        <!-- Detail Panel -->
+        <div id="memoryDetail" style="display:none">
+          <div class="panel" style="position:sticky;top:0">
+            <div class="panel-header">MEMORY DETAIL</div>
+            <div class="panel-body" id="memDetailBody"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Agent Activity -->
+      <div class="panel" style="margin-top:20px" id="memActivityPanel" style="display:none">
+        <div class="panel-header">AGENT MEMORY ACTIVITY</div>
+        <div class="panel-body">
+          <div class="log-list" id="memActivityLog" style="max-height:200px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AUTOMATIONS -->
+    <div class="page" id="page-automations">
+      <div class="panel">
+        <div class="panel-header">
+          N8N WORKFLOWS
+          <span class="wf-status active" id="n8nStatus">CHECKING...</span>
+        </div>
+        <div class="panel-body">
+          <div class="workflow-list" id="workflowList"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- VOICE -->
+    <div class="page" id="page-voice">
+      <div class="voice-grid">
+        <div class="panel">
+          <div class="panel-header">VOICE STATUS</div>
+          <div class="panel-body">
+            <div class="voice-state-display">
+              <div class="voice-indicator" id="voiceIndicator">
+                <canvas id="voiceWaveform" width="200" height="60"></canvas>
+                <div class="voice-state-label" id="voiceStateLabel">IDLE</div>
+              </div>
+            </div>
+            <div class="voice-stats-row">
+              <div class="stat-box"><div class="stat-label">VAD Engine</div><div class="stat-value" id="vVadEngine">—</div></div>
+              <div class="stat-box"><div class="stat-label">TTS Mode</div><div class="stat-value" id="vTtsMode">—</div></div>
+              <div class="stat-box"><div class="stat-label">Conversation</div><div class="stat-value" id="vConvTurns">—</div></div>
+              <div class="stat-box"><div class="stat-label">Latency</div><div class="stat-value" id="vLatency">—</div></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">VOICE CONTROLS</div>
+          <div class="panel-body">
+            <div class="voice-controls">
+              <button class="btn" id="btnVoiceListen" onclick="toggleVoiceListen()">START LISTENING</button>
+              <button class="btn" id="btnVoiceMute" onclick="toggleVoiceMute()">MUTE</button>
+              <button class="btn" onclick="voiceInterrupt()">INTERRUPT</button>
+              <button class="btn" onclick="resetVoiceConversation()">RESET CONVERSATION</button>
+            </div>
+            <div class="voice-setting">
+              <label>Wake Word</label>
+              <label class="toggle"><input type="checkbox" id="vWakeWord" checked onchange="setVoiceSetting('wake_word', this.checked)"><span class="toggle-slider"></span></label>
+            </div>
+            <div class="voice-setting">
+              <label>Voice</label>
+              <select id="vVoiceSelect" onchange="setVoiceSetting('voice', this.value)"></select>
+            </div>
+            <div class="voice-setting">
+              <label>Speed: <span id="vSpeedVal">1.0</span>x</label>
+              <input type="range" min="0.5" max="2.0" step="0.1" value="1.0" id="vSpeed" oninput="document.getElementById('vSpeedVal').textContent=this.value" onchange="setVoiceSetting('speed', parseFloat(this.value))">
+            </div>
+            <div class="voice-controls" style="margin-top:12px">
+              <button class="btn btn-sm" onclick="testMicrophone()">TEST MIC</button>
+              <button class="btn btn-sm" onclick="testSpeaker()">TEST SPEAKER</button>
+            </div>
+            <div id="voiceTestResult" style="margin-top:8px;font-size:13px;color:var(--text-dim)"></div>
+          </div>
+        </div>
+
+        <div class="panel" style="grid-column:1/-1">
+          <div class="panel-header">CONVERSATION</div>
+          <div class="panel-body">
+            <div class="voice-conversation" id="voiceConversation">
+              <div style="color:var(--text-dim);text-align:center;padding:20px">Say "Hey JARVIS" to start a conversation</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTIVITY -->
+    <!-- COMPUTER CONTROL -->
+    <div class="page" id="page-computer">
+      <div class="stats-row" style="margin-bottom:20px">
+        <div class="stat-card"><div class="stat-value" id="compActiveApp">-</div><div class="stat-label">Active App</div></div>
+        <div class="stat-card"><div class="stat-value" id="compUptime">-</div><div class="stat-label">Uptime</div></div>
+        <div class="stat-card"><div class="stat-value" id="compMemory">-</div><div class="stat-label">Memory</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="panel">
+          <div class="panel-header">ACTIVE WINDOWS</div>
+          <div class="panel-body" id="compWindows"><span style="color:var(--text-dim)">Loading...</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">APPROVED APPS</div>
+          <div class="panel-body" id="compApprovedApps"><span style="color:var(--text-dim)">Loading...</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">SAFE DIRECTORIES</div>
+          <div class="panel-body" id="compSafeDirs"><span style="color:var(--text-dim)">Loading...</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">SYSTEM INFO</div>
+          <div class="panel-body" id="compSystemInfo"><span style="color:var(--text-dim)">Loading...</span></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- AGENT ACTIVITY CENTER -->
+    <div class="page" id="page-agent-activity">
+      <div class="stats-row" style="margin-bottom:20px">
+        <div class="stat-card"><div class="stat-value" id="aaActivePlans">0</div><div class="stat-label">Active Plans</div></div>
+        <div class="stat-card"><div class="stat-value" id="aaTotalTasks">0</div><div class="stat-label">Tasks Run</div></div>
+        <div class="stat-card"><div class="stat-value" id="aaCompletedTasks">0</div><div class="stat-label">Completed</div></div>
+        <div class="stat-card"><div class="stat-value" id="aaFailedTasks">0</div><div class="stat-label">Failed</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px">
+        <div class="panel">
+          <div class="panel-header">ACTIVE PLANS</div>
+          <div class="panel-body" id="aaActivePlansList"><span style="color:var(--text-dim)">No active plans</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">AGENT STATUS</div>
+          <div class="panel-body" id="aaAgentStatus"><span style="color:var(--text-dim)">Loading...</span></div>
+        </div>
+      </div>
+      <div class="panel" style="margin-top:16px">
+        <div class="panel-header">TASK HISTORY</div>
+        <div class="panel-body">
+          <div class="log-list" id="aaTaskHistory"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ACTION LOG -->
+    <div class="page" id="page-activity">
+      <div class="panel">
+        <div class="panel-header">ACTION LOG</div>
+        <div class="panel-body">
+          <div class="log-list" id="actionLog"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- EVENTS -->
+    <div class="page" id="page-events">
+      <div class="panel">
+        <div class="panel-header">RECENT EVENTS <button onclick="loadEvents()" style="float:right;background:var(--accent);color:#000;border:none;padding:4px 12px;border-radius:4px;cursor:pointer">Refresh</button></div>
+        <div id="events-summary" style="margin-bottom:12px;padding:8px;background:var(--bg);border-radius:4px"></div>
+        <div id="events-list"></div>
+      </div>
+    </div>
+
+    <!-- WATCHDOG -->
+    <div class="page" id="page-watchdog">
+      <div class="panel">
+        <div class="panel-header">SYSTEM HEALTH <button onclick="loadWatchdog()" style="float:right;background:var(--accent);color:#000;border:none;padding:4px 12px;border-radius:4px;cursor:pointer">Refresh</button></div>
+        <div id="watchdog-status"></div>
+      </div>
+    </div>
+
+    <!-- SCHEDULER -->
+    <div class="page" id="page-scheduler">
+      <div class="panel">
+        <div class="panel-header">SCHEDULED JOBS <button onclick="loadScheduler()" style="float:right;background:var(--accent);color:#000;border:none;padding:4px 12px;border-radius:4px;cursor:pointer">Refresh</button></div>
+        <div id="scheduler-jobs"></div>
+      </div>
+      <div class="panel" style="margin-top:12px">
+        <div class="panel-header">EXECUTION HISTORY</div>
+        <div id="scheduler-history"></div>
+      </div>
+    </div>
+
+    <!-- INTELLIGENCE -->
+    <div class="page" id="page-intelligence">
+      <div class="panel">
+        <div class="panel-header">RECOMMENDATIONS <button onclick="loadIntelligence()" style="float:right;background:var(--accent);color:#000;border:none;padding:4px 12px;border-radius:4px;cursor:pointer">Analyze</button></div>
+        <div id="intelligence-status" style="margin-bottom:12px;padding:8px;background:var(--bg);border-radius:4px"></div>
+        <div id="intelligence-recs"></div>
+      </div>
+    </div>
+
+    <!-- SETTINGS -->
+    <div class="page" id="page-settings">
+      <div class="settings-grid">
+        <div class="panel">
+          <div class="panel-header">AI PROVIDERS</div>
+          <div class="panel-body" id="settingsProviders"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">SYSTEM</div>
+          <div class="panel-body" id="settingsSystem"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">SECURITY</div>
+          <div class="panel-body">
+            <div class="setting-row">
+              <span class="setting-label">Destructive action approval</span>
+              <span class="setting-value">REQUIRED</span>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Trade execution</span>
+              <span class="setting-value" style="color:var(--error)">PERMANENTLY BLOCKED</span>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Money movement</span>
+              <span class="setting-value" style="color:var(--error)">PERMANENTLY BLOCKED</span>
+            </div>
+            <div class="setting-row">
+              <span class="setting-label">Credential exposure</span>
+              <span class="setting-value" style="color:var(--error)">PERMANENTLY BLOCKED</span>
+            </div>
+          </div>
+        </div>
+        <div class="panel">
+          <div class="panel-header">CONNECTIONS</div>
+          <div class="panel-body" id="settingsConnections"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let ws = null;
+let reconnectTimer = null;
+let listening = false;
+let csrfToken = '';
+
+// Load CSRF token from sessionStorage (set during login) or fetch it
+(async function initCsrf() {
+  try { csrfToken = sessionStorage.getItem('jarvis_csrf') || ''; } catch(e) {}
+  if (!csrfToken) {
+    try {
+      const r = await fetch('/api/auth/csrf');
+      if (r.ok) { const d = await r.json(); csrfToken = d.csrf_token || ''; }
+    } catch(e) {}
+  }
+})();
+
+function apiFetch(url, opts = {}) {
+  const method = (opts.method || 'GET').toUpperCase();
+  if (!opts.headers) opts.headers = {};
+  if (method !== 'GET' && method !== 'HEAD') {
+    opts.headers['X-CSRF-Token'] = csrfToken;
+  }
+  return fetch(url, opts).then(r => {
+    if (r.status === 403) {
+      return r.json().then(d => {
+        if (d.error && d.error.includes('CSRF')) {
+          console.warn('CSRF token expired, refreshing...');
+          return fetch('/api/auth/csrf').then(cr => cr.json()).then(cd => {
+            csrfToken = cd.csrf_token || '';
+            opts.headers['X-CSRF-Token'] = csrfToken;
+            return fetch(url, opts);
+          });
+        }
+        return r;
+      }).catch(() => r);
+    }
+    if (r.status === 401) { location.href = '/login'; }
+    return r;
+  });
+}
+
+function connect() {
+  const proto = location.protocol === 'https:' ? 'wss' : 'ws';
+  ws = new WebSocket(`${proto}://${location.host}/ws`);
+  ws.onopen = () => {
+    document.getElementById('statusText').textContent = 'ONLINE';
+    document.getElementById('statusPill').style.borderColor = 'rgba(34,197,94,0.3)';
+    ws.send(JSON.stringify({action: 'get_status'}));
+    ws.send(JSON.stringify({action: 'get_agents'}));
+  };
+  ws.onclose = () => {
+    document.getElementById('statusText').textContent = 'RECONNECTING';
+    document.getElementById('statusPill').style.borderColor = 'rgba(234,179,8,0.3)';
+    reconnectTimer = setTimeout(connect, 3000);
+  };
+  ws.onmessage = (e) => handleMessage(JSON.parse(e.data));
+}
+
+function handleMessage(msg) {
+  switch (msg.type) {
+    case 'chat_response':
+      addChatMessage(msg.agent, msg.text, 'assistant');
+      setOrbState('idle');
+      document.getElementById('jarvisMode').textContent = 'STANDBY';
+      document.getElementById('jarvisTask').textContent = 'Awaiting instructions';
+      document.getElementById('chatAgent').textContent = msg.agent.toUpperCase();
+      break;
+    case 'status':
+      updateStatus(msg.data);
+      break;
+    case 'agents':
+      renderAgents(msg.data);
+      break;
+    case 'memories':
+      renderMemories(msg.data);
+      break;
+    case 'voice_input':
+      addChatMessage('you (voice)', msg.text, 'user');
+      setOrbState('thinking');
+      document.getElementById('jarvisMode').textContent = 'PROCESSING';
+      { const vc = document.getElementById('voiceConversation');
+        if (vc) {
+          const placeholder = vc.querySelector('[style*="text-align:center"]');
+          if (placeholder) vc.innerHTML = '';
+          vc.innerHTML += `<div class="voice-msg user">${msg.text}</div>`;
+          vc.scrollTop = vc.scrollHeight;
+        } }
+      break;
+    case 'voice_status':
+      if (msg.listening !== undefined) {
+        listening = msg.listening;
+        const btn = document.getElementById('micBtn');
+        if (btn) { btn.textContent = listening ? 'STOP LISTENING' : 'LISTEN'; }
+        if (listening) {
+          setOrbState('listening');
+          document.getElementById('jarvisMode').textContent = 'LISTENING';
+        }
+      }
+      updateVoiceUI(msg);
+      break;
+    case 'voice_state':
+      updateWaveform(msg.state);
+      { const lbl = document.getElementById('voiceStateLabel');
+        if (lbl) { lbl.textContent = msg.state.toUpperCase(); lbl.className = 'voice-state-label ' + msg.state; } }
+      if (msg.state === 'thinking') { setOrbState('thinking'); document.getElementById('jarvisMode').textContent = 'PROCESSING'; }
+      else if (msg.state === 'speaking') { setOrbState('speaking'); document.getElementById('jarvisMode').textContent = 'SPEAKING'; }
+      else if (msg.state === 'listening') { setOrbState('listening'); document.getElementById('jarvisMode').textContent = 'LISTENING'; }
+      break;
+    case 'chat_stream_start':
+      startStreamMessage(msg.agent);
+      break;
+    case 'chat_stream':
+      appendStreamChunk(msg.text);
+      break;
+    case 'chat_stream_end':
+      endStreamMessage(msg.agent);
+      setOrbState('idle');
+      document.getElementById('jarvisMode').textContent = 'STANDBY';
+      document.getElementById('jarvisTask').textContent = 'Awaiting instructions';
+      document.getElementById('chatAgent').textContent = msg.agent.toUpperCase();
+      break;
+    case 'briefing':
+      addChatMessage('JARVIS', msg.text, 'assistant');
+      break;
+    case 'task_result':
+      addChatMessage(msg.agent, msg.result, 'assistant');
+      break;
+    case 'emergency_stop':
+      setOrbState('stopped');
+      document.getElementById('jarvisMode').textContent = 'STOPPED';
+      document.getElementById('jarvisTask').textContent = 'Emergency stop activated';
+      break;
+    case 'task_progress':
+      updateTaskProgress(msg.task);
+      break;
+    case 'orchestration_start':
+      showOrchestration(msg.tasks);
+      break;
+    case 'orchestration_complete':
+      completeOrchestration(msg.tasks, msg.summary);
+      break;
+    case 'activity':
+      break;
+  }
+}
+
+function sendChat() {
+  const input = document.getElementById('chatInput');
+  const text = input.value.trim();
+  if (!text || !ws) return;
+  addChatMessage('you', text, 'user');
+  ws.send(JSON.stringify({action: 'chat', text}));
+  input.value = '';
+  setOrbState('thinking');
+  document.getElementById('jarvisMode').textContent = 'PROCESSING';
+  document.getElementById('jarvisTask').textContent = text.slice(0, 60);
+}
+
+function addChatMessage(agent, text, role) {
+  const el = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = `msg ${role}`;
+  div.innerHTML = `<div class="msg-agent">${escapeHtml(agent)}</div>${escapeHtml(text)}`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+}
+
+function escapeHtml(s) {
+  if (!s) return '';
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/\n/g,'<br>');
+}
+
+function updateTaskProgress(task) {
+  let panel = document.getElementById('taskProgressPanel');
+  if (!panel) return;
+  let row = document.getElementById(`task-${task.id}`);
+  if (row) {
+    const statusEl = row.querySelector('.task-status');
+    if (statusEl) {
+      statusEl.textContent = task.status.toUpperCase();
+      statusEl.className = 'task-status ' + task.status;
+    }
+  }
+}
+
+function showOrchestration(tasks) {
+  const el = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.id = 'taskProgressPanel';
+  div.innerHTML = `<div class="msg-agent">ORCHESTRATOR</div>` +
+    tasks.map(t => `<div id="task-${t.id}" style="display:flex;gap:8px;padding:4px 0;font-size:13px">
+      <span class="task-status ${t.status}" style="min-width:70px;text-transform:uppercase;font-size:11px;letter-spacing:1px">${t.status.toUpperCase()}</span>
+      <span style="color:var(--accent)">${escapeHtml(t.agent)}</span>
+      <span>${escapeHtml(t.description).slice(0, 60)}</span>
+    </div>`).join('');
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+  setOrbState('thinking');
+}
+
+function completeOrchestration(tasks, summary) {
+  let panel = document.getElementById('taskProgressPanel');
+  if (panel) {
+    tasks.forEach(t => {
+      let row = document.getElementById(`task-${t.id}`);
+      if (row) {
+        const statusEl = row.querySelector('.task-status');
+        if (statusEl) {
+          statusEl.textContent = t.status.toUpperCase();
+          statusEl.className = 'task-status ' + t.status;
+        }
+      }
+    });
+    const summaryEl = document.createElement('div');
+    summaryEl.style.cssText = 'margin-top:8px;padding-top:8px;border-top:1px solid var(--border);font-size:12px;color:var(--success)';
+    summaryEl.textContent = summary;
+    panel.appendChild(summaryEl);
+  }
+  setOrbState('idle');
+  document.getElementById('jarvisMode').textContent = 'STANDBY';
+}
+
+let _streamEl = null;
+let _streamText = '';
+
+function startStreamMessage(agent) {
+  const el = document.getElementById('chatMessages');
+  const div = document.createElement('div');
+  div.className = 'msg assistant';
+  div.innerHTML = `<div class="msg-agent">${escapeHtml(agent)}</div><span class="stream-content"></span><span class="stream-cursor" style="display:inline-block;width:6px;height:14px;background:var(--accent);animation:pulse 0.8s infinite;vertical-align:text-bottom;margin-left:2px"></span>`;
+  el.appendChild(div);
+  el.scrollTop = el.scrollHeight;
+  _streamEl = div;
+  _streamText = '';
+}
+
+function appendStreamChunk(text) {
+  if (!_streamEl) return;
+  _streamText += text;
+  const span = _streamEl.querySelector('.stream-content');
+  if (span) span.innerHTML = escapeHtml(_streamText);
+  const el = document.getElementById('chatMessages');
+  el.scrollTop = el.scrollHeight;
+}
+
+function endStreamMessage(agent) {
+  if (!_streamEl) return;
+  const cursor = _streamEl.querySelector('.stream-cursor');
+  if (cursor) cursor.remove();
+  _streamEl = null;
+}
+
+function setOrbState(state) {
+  const orb = document.getElementById('jarvisOrb');
+  orb.className = 'orb';
+  if (state === 'listening') orb.classList.add('listening');
+  else if (state === 'thinking') orb.classList.add('thinking');
+}
+
+function updateStatus(data) {
+  document.getElementById('statMemories').textContent = data.memory_count || 0;
+  document.getElementById('statAgents').textContent = (data.agents || []).length;
+  const ai = data.ai || {};
+  const active = (ai.active || 'local').toUpperCase();
+  document.getElementById('statProvider').textContent = active;
+  const sel = document.getElementById('providerSelect');
+  for (const opt of sel.options) {
+    if (opt.value === ai.active) { opt.selected = true; break; }
+  }
+}
+
+function renderAgents(agents) {
+  const grid = document.getElementById('agentsGrid');
+  grid.innerHTML = agents.map(a => `
+    <div class="agent-card">
+      <div class="agent-header">
+        <span class="agent-name">${escapeHtml(a.name.toUpperCase())}</span>
+        <span class="agent-status"><span class="dot ${a.status}"></span>${a.status}</span>
+      </div>
+      <div class="agent-role">${escapeHtml(a.role)}</div>
+      <div class="agent-tools">${a.tools.map(t => `<span class="tool-tag">${escapeHtml(t)}</span>`).join('')}</div>
+      <div class="agent-task-input">
+        <input placeholder="Assign task..." id="task-${a.name}" onkeydown="if(event.key==='Enter')delegateTask('${a.name}')">
+        <button onclick="delegateTask('${a.name}')">RUN</button>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('statAgents').textContent = agents.length;
+}
+
+function delegateTask(agent) {
+  const input = document.getElementById(`task-${agent}`);
+  const task = input.value.trim();
+  if (!task || !ws) return;
+  ws.send(JSON.stringify({action: 'delegate', agent, task}));
+  input.value = '';
+  addChatMessage('you → ' + agent, task, 'user');
+  setOrbState('thinking');
+}
+
+let _allMemories = [];
+let _selectedMemId = null;
+let _memCategories = [];
+
+function renderMemories(mems) { renderMemoriesAPI(mems.map(m => ({...m, score: null}))); }
+
+function renderMemoriesAPI(mems, isSearch) {
+  _allMemories = mems;
+  const list = document.getElementById('memoryList');
+  if (!mems.length) {
+    list.innerHTML = '<div style="color:var(--text-dim);padding:20px">No memories found</div>';
+    document.getElementById('memoryDetail').style.display = 'none';
+    return;
+  }
+  list.innerHTML = mems.map(m => {
+    const impClass = (m.importance||5) >= 8 ? 'imp-high' : (m.importance||5) >= 5 ? 'imp-med' : 'imp-low';
+    const scoreTag = m.score != null ? `<span class="memory-score">${(m.score*100).toFixed(0)}%</span>` : '';
+    const time = m.updated_at ? new Date(m.updated_at * 1000).toLocaleString() : (m.timestamp ? new Date(m.timestamp * 1000).toLocaleString() : '');
+    return `<div class="memory-item${m.id === _selectedMemId ? ' selected' : ''}" onclick="selectMemory('${escapeHtml(m.id||'')}')">
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="memory-item-cat">${escapeHtml(m.category)}</span>
+        <span class="memory-imp ${impClass}">${m.importance||5}/10</span>
+        ${scoreTag}
+      </div>
+      <div class="memory-item-content">${escapeHtml((m.content||'').slice(0, 200))}</div>
+      <div class="memory-item-time">${time}</div>
+    </div>`;
+  }).join('');
+}
+
+function selectMemory(mid) {
+  _selectedMemId = mid;
+  const m = _allMemories.find(x => x.id === mid);
+  if (!m) return;
+  document.querySelectorAll('.memory-item').forEach(el => el.classList.remove('selected'));
+  event.currentTarget.classList.add('selected');
+  const dp = document.getElementById('memoryDetail');
+  dp.style.display = 'block';
+  const impClass = (m.importance||5) >= 8 ? 'imp-high' : (m.importance||5) >= 5 ? 'imp-med' : 'imp-low';
+  document.getElementById('memDetailBody').innerHTML = `
+    <div class="detail-row"><div class="detail-label">Content</div><div style="font-size:14px;line-height:1.6;margin-top:4px">${escapeHtml(m.content)}</div></div>
+    <div class="detail-row"><div class="detail-label">Category</div><div class="detail-value">${escapeHtml(m.category)}</div></div>
+    <div class="detail-row"><div class="detail-label">Importance</div><div class="detail-value"><span class="memory-imp ${impClass}">${m.importance||5}/10</span></div></div>
+    <div class="detail-row"><div class="detail-label">ID</div><div class="detail-value" style="font-size:11px">${escapeHtml(m.id||'')}</div></div>
+    <div class="detail-row"><div class="detail-label">Created</div><div class="detail-value">${m.created_at ? new Date(m.created_at*1000).toLocaleString() : 'N/A'}</div></div>
+    <div class="detail-row"><div class="detail-label">Updated</div><div class="detail-value">${m.updated_at ? new Date(m.updated_at*1000).toLocaleString() : 'N/A'}</div></div>
+    <div class="detail-row"><div class="detail-label">Last Accessed</div><div class="detail-value">${m.last_accessed ? new Date(m.last_accessed*1000).toLocaleString() : 'Never'}</div></div>
+    <div class="detail-row"><div class="detail-label">Access Count</div><div class="detail-value">${m.access_count||0}</div></div>
+    <div class="detail-row"><div class="detail-label">Source</div><div class="detail-value">${escapeHtml(m.source||'—')}</div></div>
+    ${m.score != null ? `<div class="detail-row"><div class="detail-label">Relevance Score</div><div class="detail-value"><span class="memory-score">${(m.score*100).toFixed(1)}%</span></div></div>` : ''}
+    <div class="detail-actions">
+      <button class="btn-primary btn-secondary" onclick="editMemory('${escapeHtml(m.id||'')}')">EDIT</button>
+      <button class="btn-primary btn-danger" onclick="deleteMemory('${escapeHtml(m.id||'')}')">DELETE</button>
+    </div>
+  `;
+}
+
+async function loadMemoriesAPI(cat, btn) {
+  document.querySelectorAll('.cat-btn').forEach(b => b.classList.remove('active'));
+  if (btn) btn.classList.add('active');
+  try {
+    const url = cat ? `/api/memory?category=${encodeURIComponent(cat)}&limit=100` : '/api/memory?limit=100';
+    const r = await apiFetch(url);
+    const d = await r.json();
+    renderMemoriesAPI(d.memories || []);
+  } catch {}
+}
+
+async function searchMemoryAPI() {
+  const q = document.getElementById('memorySearch').value.trim();
+  if (!q) { loadMemoriesAPI(null); return; }
+  try {
+    const r = await apiFetch(`/api/memory/search?q=${encodeURIComponent(q)}&limit=20`);
+    const d = await r.json();
+    renderMemoriesAPI(d.results || [], true);
+  } catch {}
+}
+
+// Keep old WS-based functions as fallbacks
+function loadMemories(cat, btn) { loadMemoriesAPI(cat, btn); }
+function searchMemory() { searchMemoryAPI(); }
+
+async function loadMemoryStats() {
+  try {
+    const r = await apiFetch('/api/memory/stats');
+    const d = await r.json();
+    document.getElementById('memTotal').textContent = d.total_memories || 0;
+    document.getElementById('memRecent').textContent = d.recent_24h || 0;
+    const q = d.qdrant || {};
+    document.getElementById('memVectors').textContent = q.points != null ? q.points : '—';
+    document.getElementById('memQdrant').textContent = q.available ? 'ONLINE' : 'OFFLINE';
+    document.getElementById('memQdrant').style.color = q.available ? 'var(--success)' : 'var(--error)';
+    document.getElementById('memModel').textContent = q.embedding_model ? q.embedding_model.replace('text-embedding-','') : 'None';
+    // Update command center stat
+    document.getElementById('statMemories').textContent = d.total_memories || 0;
+    // Build category buttons
+    const cats = d.categories || {};
+    const catDiv = document.querySelector('#page-memory .memory-cats');
+    const totalCount = d.total_memories || 0;
+    catDiv.innerHTML = `<button class="cat-btn active" onclick="loadMemoriesAPI(null, this)">All (${totalCount})</button>` +
+      Object.entries(cats).map(([k,v]) =>
+        `<button class="cat-btn" onclick="loadMemoriesAPI('${k}', this)">${k.charAt(0).toUpperCase()+k.slice(1)} (${v})</button>`
+      ).join('');
+  } catch {}
+}
+
+function showCreateMemory() {
+  document.getElementById('memoryModal').style.display = 'block';
+  document.getElementById('modalTitle').textContent = 'NEW MEMORY';
+  document.getElementById('editMemId').value = '';
+  document.getElementById('memContent').value = '';
+  document.getElementById('memCategory').value = 'fact';
+  document.getElementById('memImportance').value = 5;
+  document.getElementById('memImpVal').textContent = '5';
+  document.getElementById('memSaveBtn').textContent = 'SAVE';
+}
+
+function editMemory(mid) {
+  const m = _allMemories.find(x => x.id === mid);
+  if (!m) return;
+  document.getElementById('memoryModal').style.display = 'block';
+  document.getElementById('modalTitle').textContent = 'EDIT MEMORY';
+  document.getElementById('editMemId').value = mid;
+  document.getElementById('memContent').value = m.content || '';
+  document.getElementById('memCategory').value = m.category || 'fact';
+  document.getElementById('memImportance').value = m.importance || 5;
+  document.getElementById('memImpVal').textContent = m.importance || 5;
+  document.getElementById('memSaveBtn').textContent = 'UPDATE';
+}
+
+function closeMemoryModal() { document.getElementById('memoryModal').style.display = 'none'; }
+
+async function saveMemoryForm() {
+  const mid = document.getElementById('editMemId').value;
+  const content = document.getElementById('memContent').value.trim();
+  const category = document.getElementById('memCategory').value;
+  const importance = parseInt(document.getElementById('memImportance').value);
+  if (!content) return;
+  try {
+    if (mid) {
+      await apiFetch(`/api/memory/${mid}`, {method:'PUT', headers:{'Content-Type':'application/json'}, body: JSON.stringify({content, category, importance})});
+    } else {
+      const r = await apiFetch('/api/memory', {method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({content, category, importance})});
+      const d = await r.json();
+      if (!d.success) { alert(d.error || 'Failed to save'); return; }
+    }
+    closeMemoryModal();
+    loadMemoriesAPI(null);
+    loadMemoryStats();
+  } catch {}
+}
+
+async function deleteMemory(mid) {
+  if (!confirm('Delete this memory permanently?')) return;
+  try {
+    await apiFetch(`/api/memory/${mid}`, {method:'DELETE'});
+    _selectedMemId = null;
+    document.getElementById('memoryDetail').style.display = 'none';
+    loadMemoriesAPI(null);
+    loadMemoryStats();
+  } catch {}
+}
+
+async function syncMemories() {
+  if (!confirm('Sync all SQLite memories to Qdrant vector store?')) return;
+  const btn = document.getElementById('syncBtn');
+  btn.textContent = 'SYNCING...';
+  btn.disabled = true;
+  try {
+    const r = await apiFetch('/api/memory/sync', {method:'POST'});
+    const d = await r.json();
+    btn.textContent = `SYNCED ${d.synced||0}/${d.total||0}`;
+    setTimeout(() => { btn.textContent = 'SYNC TO QDRANT'; btn.disabled = false; }, 3000);
+    loadMemoryStats();
+  } catch { btn.textContent = 'SYNC FAILED'; setTimeout(() => { btn.textContent = 'SYNC TO QDRANT'; btn.disabled = false; }, 3000); }
+}
+
+// Importance slider
+document.getElementById('memImportance')?.addEventListener('input', function() {
+  document.getElementById('memImpVal').textContent = this.value;
+});
+
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+  document.getElementById(`page-${name}`).classList.add('active');
+  document.querySelector(`[data-page="${name}"]`).classList.add('active');
+  if (name === 'agents' && ws) ws.send(JSON.stringify({action: 'get_agents'}));
+  if (name === 'memory') { loadMemoryStats(); loadMemoriesAPI(null); }
+  if (name === 'automations') loadWorkflows();
+  if (name === 'voice') loadVoiceStatus();
+  if (name === 'computer') loadComputerStatus();
+  if (name === 'agent-activity') loadAgentActivity();
+  if (name === 'activity') loadActions();
+  if (name === 'settings') loadSettings();
+}
+
+async function loadWorkflows() {
+  try {
+    const r = await apiFetch('/api/n8n/workflows');
+    const data = await r.json();
+    const list = document.getElementById('workflowList');
+    if (Array.isArray(data) && data.length) {
+      const active = data.filter(w => w.active).length;
+      list.innerHTML = data.map(w => `
+        <div class="workflow-item">
+          <div class="wf-name">${escapeHtml(w.name || 'Unnamed')}</div>
+          <span class="wf-status ${w.active ? 'active' : 'inactive'}">${w.active ? 'ACTIVE' : 'INACTIVE'}</span>
+        </div>
+      `).join('');
+      document.getElementById('n8nStatus').textContent = `${active} ACTIVE / ${data.length} TOTAL`;
+      document.getElementById('statN8n').textContent = active;
+    } else {
+      list.innerHTML = '<div style="color:var(--text-dim);padding:20px">No workflows found</div>';
+      document.getElementById('n8nStatus').textContent = 'NO DATA';
+    }
+  } catch {
+    document.getElementById('n8nStatus').textContent = 'OFFLINE';
+  }
+}
+
+async function loadActions() {
+  try {
+    const r = await apiFetch('/api/actions');
+    const data = await r.json();
+    const log = document.getElementById('actionLog');
+    log.innerHTML = data.map(a => `
+      <div class="log-entry">
+        <span class="log-time">${new Date(a.timestamp * 1000).toLocaleTimeString()}</span>
+        <span class="log-agent">${escapeHtml(a.agent)}</span>
+        <span class="log-action">${escapeHtml(a.action)}</span>
+        <span style="color:${a.status === 'completed' ? 'var(--success)' : 'var(--warning)'}">${a.status}</span>
+      </div>
+    `).join('');
+  } catch {}
+}
+
+async function loadComputerStatus() {
+  try {
+    const r = await apiFetch('/api/computer/status');
+    const data = await r.json();
+    document.getElementById('compActiveApp').textContent = data.active_app || 'Unknown';
+    const sys = data.system || {};
+    const uptimeMatch = (sys.uptime || '').match(/up\s+(.+?),\s+\d+ user/);
+    document.getElementById('compUptime').textContent = uptimeMatch ? uptimeMatch[1] : (sys.uptime || '-').substring(0, 30);
+    const memLines = (sys.memory || '').split('\n');
+    const freeMatch = memLines.find(l => l.includes('free'));
+    document.getElementById('compMemory').textContent = freeMatch ? freeMatch.trim().split(':').pop().trim() : 'N/A';
+
+    const apps = data.approved_apps || [];
+    document.getElementById('compApprovedApps').innerHTML = apps.map(a =>
+      `<span style="display:inline-block;padding:4px 10px;margin:3px;border-radius:4px;background:var(--bg3);border:1px solid var(--border);font-size:13px">${escapeHtml(a)}</span>`
+    ).join('');
+
+    const dirs = data.safe_dirs || [];
+    document.getElementById('compSafeDirs').innerHTML = dirs.map(d =>
+      `<div style="padding:4px 0;font-family:'Share Tech Mono',monospace;font-size:13px;color:var(--text-dim)">${escapeHtml(d)}</div>`
+    ).join('');
+
+    document.getElementById('compSystemInfo').innerHTML = `
+      <div style="font-family:'Share Tech Mono',monospace;font-size:12px;white-space:pre-wrap;color:var(--text-dim);max-height:200px;overflow-y:auto">${escapeHtml(sys.uptime || '')}\n\n${escapeHtml((sys.disk || '').trim())}</div>
+    `;
+  } catch(e) { console.error('Computer status:', e); }
+
+  try {
+    const r = await apiFetch('/api/computer/window');
+    const data = await r.json();
+    if (data.success) {
+      const wins = data.windows || [];
+      document.getElementById('compWindows').innerHTML = wins.length
+        ? wins.map(w => `<div style="padding:4px 0;border-bottom:1px solid var(--border);font-size:13px">${escapeHtml(w)}</div>`).join('')
+        : `<span style="color:var(--text-dim)">No windows detected for ${escapeHtml(data.app || 'app')}</span>`;
+    }
+  } catch {}
+}
+
+async function loadAgentActivity() {
+  try {
+    const [actR, histR, activeR] = await Promise.all([
+      apiFetch('/api/agents/activity'),
+      apiFetch('/api/tasks/history'),
+      apiFetch('/api/tasks/active'),
+    ]);
+    const activity = await actR.json();
+    const history = await histR.json();
+    const active = await activeR.json();
+
+    const agents = activity.agents || [];
+    document.getElementById('aaAgentStatus').innerHTML = agents.length
+      ? agents.map(a => `
+        <div style="display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border);font-size:13px">
+          <span style="color:var(--accent);text-transform:uppercase;letter-spacing:1px">${escapeHtml(a.name)}</span>
+          <span style="color:${a.status === 'idle' ? 'var(--text-dim)' : 'var(--success)'}">${escapeHtml(a.status)}</span>
+          <span style="color:var(--text-dim)">${a.completed_tasks || 0} done / ${a.failed_tasks || 0} failed</span>
+        </div>
+      `).join('')
+      : '<span style="color:var(--text-dim)">No agents loaded</span>';
+
+    const activePlans = active.plans || {};
+    const planKeys = Object.keys(activePlans);
+    document.getElementById('aaActivePlans').textContent = planKeys.length;
+    document.getElementById('aaActivePlansList').innerHTML = planKeys.length
+      ? planKeys.map(k => {
+          const p = activePlans[k];
+          const tasks = p.tasks || [];
+          return `<div style="margin-bottom:8px;padding:8px;background:var(--bg3);border-radius:4px">
+            <div style="font-size:12px;color:var(--accent);letter-spacing:1px;margin-bottom:4px">PLAN ${escapeHtml(k)}</div>
+            ${tasks.map(t => `<div style="font-size:13px;padding:2px 0"><span style="color:${t.status==='completed'?'var(--success)':t.status==='failed'?'var(--error)':'var(--warning)'}">●</span> ${escapeHtml(t.agent)}: ${escapeHtml(t.description?.substring(0,60) || '-')}</div>`).join('')}
+          </div>`;
+        }).join('')
+      : '<span style="color:var(--text-dim)">No active plans</span>';
+
+    const plans = history.plans || [];
+    let totalTasks = 0, completedTasks = 0, failedTasks = 0;
+    plans.forEach(p => {
+      totalTasks += p.total || 0;
+      completedTasks += p.completed || 0;
+      failedTasks += p.failed || 0;
+    });
+    document.getElementById('aaTotalTasks').textContent = totalTasks;
+    document.getElementById('aaCompletedTasks').textContent = completedTasks;
+    document.getElementById('aaFailedTasks').textContent = failedTasks;
+
+    document.getElementById('aaTaskHistory').innerHTML = plans.length
+      ? plans.slice(0, 20).map(p => `
+        <div class="log-entry">
+          <span class="log-time">${p.plan_id ? escapeHtml(p.plan_id.substring(0, 8)) : '-'}</span>
+          <span class="log-agent">${p.total || 0} tasks</span>
+          <span style="color:var(--success)">${p.completed || 0} ✓</span>
+          <span style="color:var(--error)">${p.failed || 0} ✗</span>
+          <span class="log-action">${p.duration_ms ? (p.duration_ms/1000).toFixed(1) + 's' : '-'}</span>
+        </div>
+      `).join('')
+      : '<span style="color:var(--text-dim)">No task history</span>';
+
+  } catch(e) { console.error('Agent activity:', e); }
+}
+
+async function loadSettings() {
+  try {
+    const r = await apiFetch('/api/status');
+    const data = await r.json();
+    const ai = data.ai || {};
+    document.getElementById('settingsProviders').innerHTML = Object.entries(ai.providers || {}).map(([k, v]) => `
+      <div class="setting-row">
+        <span class="setting-label">${escapeHtml(v.name)}</span>
+        <span class="setting-value">${escapeHtml(v.model)} — ${v.status}</span>
+      </div>
+    `).join('');
+    if (ai.usage) {
+      document.getElementById('settingsProviders').innerHTML += Object.entries(ai.usage).map(([k, v]) => `
+        <div class="setting-row">
+          <span class="setting-label">${k} usage</span>
+          <span class="setting-value">${v.calls} calls, ${(v.total_time || 0).toFixed(1)}s</span>
+        </div>
+      `).join('');
+    }
+    // Security panel
+    const sec = data.security || {};
+    const secPanel = document.querySelector('#page-settings .settings-grid');
+    let secEl = document.getElementById('securityPanel');
+    if (!secEl) {
+      secEl = document.createElement('div');
+      secEl.id = 'securityPanel';
+      secEl.className = 'panel';
+      secEl.innerHTML = '<div class="panel-header">SECURITY STATUS</div><div class="panel-body" id="securityBody"></div>';
+      secPanel.appendChild(secEl);
+    }
+    document.getElementById('securityBody').innerHTML = `
+      <div class="setting-row"><span class="setting-label">Authentication</span><span class="setting-value" style="color:${sec.auth_configured?'var(--success)':'var(--error)'}">${sec.auth_configured?'CONFIGURED':'NOT SET'}</span></div>
+      <div class="setting-row"><span class="setting-label">Bind Address</span><span class="setting-value">${escapeHtml(sec.bind_address||'?')}</span></div>
+      <div class="setting-row"><span class="setting-label">Localhost Only</span><span class="setting-value" style="color:${sec.localhost_only?'var(--success)':'var(--warning)'}">${sec.localhost_only?'YES':'NO'}</span></div>
+      <div class="setting-row"><span class="setting-label">WebSocket Origin</span><span class="setting-value" style="color:var(--success)">${sec.websocket_origin_check?'PROTECTED':'UNPROTECTED'}</span></div>
+      <div class="setting-row"><span class="setting-label">CSRF Protection</span><span class="setting-value" style="color:var(--success)">${sec.csrf_protection?'ACTIVE':'INACTIVE'}</span></div>
+      <div class="setting-row"><span class="setting-label">Approval Expiration</span><span class="setting-value">${sec.approval_expiration_seconds||'?'}s</span></div>
+      <div class="setting-row"><span class="setting-label">Tool Sandboxing</span><span class="setting-value" style="color:var(--success)">${sec.tool_execution_sandboxed?'ACTIVE':'INACTIVE'}</span></div>
+      <div class="setting-row"><span class="setting-label">Memory Search</span><span class="setting-value">${escapeHtml((sec.memory_search_mode||'unknown').toUpperCase())}</span></div>
+      <div class="setting-row"><span class="setting-label">Rate Limit</span><span class="setting-value" style="color:var(--success)">${sec.rate_limit_persistent?'PERSISTENT':'IN-MEMORY'}</span></div>
+    `;
+
+    const sys = await (await apiFetch('/api/system')).json();
+    document.getElementById('settingsSystem').innerHTML = `
+      <div class="setting-row"><span class="setting-label">Uptime</span><span class="setting-value">${escapeHtml(sys.uptime || 'N/A')}</span></div>
+      <div class="setting-row"><span class="setting-label">Disk</span><span class="setting-value">${escapeHtml((sys.disk || '').split('\\n').pop())}</span></div>
+    `;
+    // Connections
+    const conn = document.getElementById('settingsConnections');
+    const n8nH = await (await apiFetch('/api/n8n/health')).json();
+    const voice = await (await apiFetch('/api/voice')).json();
+    conn.innerHTML = `
+      <div class="setting-row"><span class="setting-label">n8n</span><span class="setting-value" style="color:${n8nH.connected ? 'var(--success)' : 'var(--error)'}">${n8nH.connected ? 'CONNECTED' : 'OFFLINE'}</span></div>
+      <div class="setting-row"><span class="setting-label">n8n Workflows</span><span class="setting-value">${n8nH.total_workflows || 0} total, ${n8nH.active_workflows || 0} active</span></div>
+      <div class="setting-row"><span class="setting-label">n8n Failures</span><span class="setting-value" style="color:${n8nH.recent_failures > 0 ? 'var(--warning)' : 'var(--success)'}">${n8nH.recent_failures || 0}</span></div>
+      <div class="setting-row"><span class="setting-label">Telegram</span><span class="setting-value" style="color:${data.telegram ? 'var(--success)' : 'var(--text-dim)'}">${data.telegram ? 'CONNECTED' : 'NOT CONFIGURED'}</span></div>
+      <div class="setting-row"><span class="setting-label">Microphone</span><span class="setting-value" style="color:${voice.microphone ? 'var(--success)' : 'var(--error)'}">${voice.microphone ? 'DETECTED' : 'NOT FOUND'}</span></div>
+      <div class="setting-row"><span class="setting-label">Voice Listening</span><span class="setting-value">${voice.listening ? 'ACTIVE' : 'OFF'}</span></div>
+    `;
+  } catch {}
+}
+
+function setProvider(name) {
+  if (ws) ws.send(JSON.stringify({action: 'set_provider', provider: name}));
+}
+
+function emergencyStop() {
+  if (confirm('EMERGENCY STOP — halt all agents?')) {
+    if (ws) ws.send(JSON.stringify({action: 'emergency_stop'}));
+  }
+}
+
+function toggleListening() {
+  listening = !listening;
+  const btn = document.getElementById('micBtn');
+  if (listening) {
+    btn.textContent = 'STOP LISTENING';
+    setOrbState('listening');
+    document.getElementById('jarvisMode').textContent = 'LISTENING';
+    if (ws) ws.send(JSON.stringify({action: 'voice_start'}));
+  } else {
+    btn.textContent = 'LISTEN';
+    setOrbState('idle');
+    document.getElementById('jarvisMode').textContent = 'STANDBY';
+    if (ws) ws.send(JSON.stringify({action: 'voice_stop'}));
+  }
+}
+
+async function getBriefing() {
+  setOrbState('thinking');
+  document.getElementById('jarvisMode').textContent = 'GENERATING BRIEFING';
+  try {
+    const r = await apiFetch('/api/briefing');
+    const d = await r.json();
+    addChatMessage('JARVIS', d.text, 'assistant');
+  } catch { addChatMessage('JARVIS', 'Failed to generate briefing', 'assistant'); }
+  setOrbState('idle');
+  document.getElementById('jarvisMode').textContent = 'STANDBY';
+}
+
+// Load n8n workflow count on startup
+(async () => {
+  try {
+    const r = await apiFetch('/api/n8n/health');
+    const d = await r.json();
+    if (d.connected) document.getElementById('statN8n').textContent = d.active_workflows;
+  } catch {}
+})();
+
+setInterval(() => {
+  if (ws && ws.readyState === 1) {
+    ws.send(JSON.stringify({action: 'get_status'}));
+  }
+}, 15000);
+
+connect();
+
+// ===== VOICE =====
+let voiceWaveformAnim = null;
+
+async function loadVoiceStatus() {
+  try {
+    const r = await apiFetch('/api/voice');
+    const d = await r.json();
+    updateVoiceUI(d);
+    loadVoiceVoices();
+    loadVoiceConversation();
+  } catch(e) { console.error('Voice status error:', e); }
+}
+
+function updateVoiceUI(d) {
+  const label = document.getElementById('voiceStateLabel');
+  if (label) {
+    label.textContent = (d.state || 'idle').toUpperCase();
+    label.className = 'voice-state-label ' + (d.state || 'idle');
+  }
+  const el = (id, v) => { const e = document.getElementById(id); if(e) e.textContent = v; };
+  el('vVadEngine', d.vad_engine || '—');
+  el('vTtsMode', d.tts_mode || '—');
+  el('vConvTurns', d.conversation_active ? d.conversation_turns + ' turns' : 'inactive');
+  const perf = d.performance || {};
+  el('vLatency', perf.transcribe_ms ? perf.transcribe_ms + 'ms' : '—');
+
+  const btn = document.getElementById('btnVoiceListen');
+  if (btn) {
+    btn.textContent = d.listening ? 'STOP LISTENING' : 'START LISTENING';
+    btn.style.borderColor = d.listening ? 'var(--success)' : '';
+  }
+  const muteBtn = document.getElementById('btnVoiceMute');
+  if (muteBtn) {
+    muteBtn.textContent = d.muted ? 'UNMUTE' : 'MUTE';
+    muteBtn.style.borderColor = d.muted ? 'var(--error)' : '';
+  }
+  const ww = document.getElementById('vWakeWord');
+  if (ww) ww.checked = d.wake_word_enabled;
+  const sp = document.getElementById('vSpeed');
+  if (sp) { sp.value = d.speed; document.getElementById('vSpeedVal').textContent = d.speed; }
+
+  updateWaveform(d.state || 'idle');
+}
+
+function updateWaveform(state) {
+  const canvas = document.getElementById('voiceWaveform');
+  if (!canvas) return;
+  const ctx = canvas.getContext('2d');
+  if (voiceWaveformAnim) cancelAnimationFrame(voiceWaveformAnim);
+
+  const colors = { idle: '#64748b', listening: '#0ea5e9', thinking: '#eab308', speaking: '#22c55e', error: '#ef4444' };
+  const color = colors[state] || colors.idle;
+  const active = state === 'listening' || state === 'speaking';
+
+  function draw() {
+    ctx.clearRect(0, 0, 200, 60);
+    const bars = 20;
+    const w = 6, gap = 4;
+    for (let i = 0; i < bars; i++) {
+      const h = active ? 8 + Math.random() * 44 : 4 + Math.sin(i * 0.5) * 3;
+      ctx.fillStyle = color;
+      ctx.globalAlpha = 0.6 + Math.random() * 0.4;
+      ctx.fillRect(i * (w + gap), (60 - h) / 2, w, h);
+    }
+    ctx.globalAlpha = 1;
+    if (active) voiceWaveformAnim = requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+function toggleVoiceListen() {
+  if (!ws) return;
+  const btn = document.getElementById('btnVoiceListen');
+  const isListening = btn.textContent === 'STOP LISTENING';
+  ws.send(JSON.stringify({ action: isListening ? 'voice_stop' : 'voice_start' }));
+}
+
+function toggleVoiceMute() {
+  if (ws) ws.send(JSON.stringify({ action: 'voice_mute' }));
+}
+
+function voiceInterrupt() {
+  if (ws) ws.send(JSON.stringify({ action: 'voice_interrupt' }));
+}
+
+function resetVoiceConversation() {
+  if (ws) ws.send(JSON.stringify({ action: 'voice_reset_conversation' }));
+  document.getElementById('voiceConversation').innerHTML = '<div style="color:var(--text-dim);text-align:center;padding:20px">Conversation reset</div>';
+}
+
+function setVoiceSetting(key, value) {
+  if (ws) ws.send(JSON.stringify({ action: 'voice_set', [key]: value }));
+}
+
+async function loadVoiceVoices() {
+  try {
+    const r = await apiFetch('/api/voice/voices');
+    const d = await r.json();
+    const sel = document.getElementById('vVoiceSelect');
+    if (sel && d.voices) {
+      sel.innerHTML = d.voices.map(v => `<option value="${v}">${v}</option>`).join('');
+    }
+  } catch(e) {}
+}
+
+async function loadVoiceConversation() {
+  try {
+    const r = await apiFetch('/api/voice/conversation');
+    const d = await r.json();
+    const el = document.getElementById('voiceConversation');
+    if (!el || !d.messages || d.messages.length === 0) return;
+    el.innerHTML = d.messages.map(m =>
+      `<div class="voice-msg ${m.role}">${m.content}</div>`
+    ).join('');
+    el.scrollTop = el.scrollHeight;
+  } catch(e) {}
+}
+
+async function testMicrophone() {
+  document.getElementById('voiceTestResult').textContent = 'Testing microphone...';
+  try {
+    const r = await apiFetch('/api/voice/test-mic', { method: 'POST' });
+    const d = await r.json();
+    document.getElementById('voiceTestResult').textContent = d.success
+      ? `Mic OK — Avg: ${d.avg_level.toFixed(0)}, Max: ${d.max_level.toFixed(0)}`
+      : `Mic error: ${d.error}`;
+  } catch(e) { document.getElementById('voiceTestResult').textContent = 'Test failed'; }
+}
+
+async function testSpeaker() {
+  document.getElementById('voiceTestResult').textContent = 'Testing speaker...';
+  try {
+    const r = await apiFetch('/api/voice/test-speaker', { method: 'POST' });
+    const d = await r.json();
+    document.getElementById('voiceTestResult').textContent = d.success
+      ? `Speaker OK — Voice: ${d.voice}`
+      : `Speaker error: ${d.error}`;
+  } catch(e) { document.getElementById('voiceTestResult').textContent = 'Test failed'; }
+}
+
+// --- Stage 5 Dashboard Functions ---
+
+async function loadEvents() {
+  try {
+    const [sumRes, evtRes] = await Promise.all([
+      fetch('/api/events/summary', {headers:{'X-CSRF-Token':csrfToken}}),
+      fetch('/api/events?limit=50', {headers:{'X-CSRF-Token':csrfToken}})
+    ]);
+    const summary = await sumRes.json();
+    const events = await evtRes.json();
+    document.getElementById('events-summary').innerHTML =
+      `<b>Last 24h:</b> ${summary.total} events | ` +
+      Object.entries(summary.by_severity||{}).map(([k,v])=>`${k}: ${v}`).join(', ');
+    const sevColors = {debug:'#666',info:'#4fc3f7',warning:'#ffd54f',error:'#ef5350',critical:'#d50000'};
+    document.getElementById('events-list').innerHTML = (events.events||[]).map(e =>
+      `<div style="padding:6px 8px;border-left:3px solid ${sevColors[e.severity]||'#666'};margin:4px 0;background:var(--bg);border-radius:0 4px 4px 0">
+        <span style="color:${sevColors[e.severity]}">${e.severity.toUpperCase()}</span>
+        <span style="margin-left:8px">${e.description}</span>
+        <span style="float:right;opacity:.6;font-size:.85em">${new Date(e.created_at*1000).toLocaleTimeString()}</span>
+      </div>`
+    ).join('') || '<div style="opacity:.6">No events</div>';
+  } catch(e) { console.error('Events load error:', e); }
+}
+
+async function loadWatchdog() {
+  try {
+    const res = await fetch('/api/watchdog/status', {headers:{'X-CSRF-Token':csrfToken}});
+    const data = await res.json();
+    const components = Object.values(data.components||{});
+    document.getElementById('watchdog-status').innerHTML =
+      `<div style="margin-bottom:12px"><b>${data.healthy_count}/${data.total_count}</b> components healthy</div>` +
+      components.map(c => {
+        const color = c.status==='healthy'?'#66bb6a':c.status==='down'?'#ef5350':'#ffd54f';
+        return `<div style="padding:8px;margin:4px 0;background:var(--bg);border-radius:4px;border-left:3px solid ${color}">
+          <b>${c.name}</b> — <span style="color:${color}">${c.status.toUpperCase()}</span>
+          ${c.error_message ? `<div style="color:#ef5350;font-size:.85em">${c.error_message}</div>` : ''}
+          <div style="font-size:.8em;opacity:.6">Checks: ${c.total_checks} | Failures: ${c.failure_count}</div>
+        </div>`;
+      }).join('') || '<div style="opacity:.6">No components registered</div>';
+  } catch(e) { console.error('Watchdog load error:', e); }
+}
+
+async function loadScheduler() {
+  try {
+    const [jobsRes, histRes] = await Promise.all([
+      fetch('/api/scheduler/jobs', {headers:{'X-CSRF-Token':csrfToken}}),
+      fetch('/api/scheduler/history', {headers:{'X-CSRF-Token':csrfToken}})
+    ]);
+    const jobs = await jobsRes.json();
+    const history = await histRes.json();
+    const statusColors = {active:'#66bb6a',paused:'#ffd54f',completed:'#4fc3f7',failed:'#ef5350',cancelled:'#666'};
+    document.getElementById('scheduler-jobs').innerHTML = (jobs.jobs||[]).map(j =>
+      `<div style="padding:8px;margin:4px 0;background:var(--bg);border-radius:4px;border-left:3px solid ${statusColors[j.status]||'#666'}">
+        <b>${j.name}</b> <span style="color:${statusColors[j.status]}">[${j.status}]</span>
+        <span style="margin-left:8px;opacity:.6">${j.job_type}</span>
+        <div style="font-size:.8em;opacity:.6">Runs: ${j.run_count} | Failures: ${j.failure_count} | Next: ${j.next_run ? new Date(j.next_run*1000).toLocaleString() : 'N/A'}</div>
+      </div>`
+    ).join('') || '<div style="opacity:.6">No scheduled jobs</div>';
+    document.getElementById('scheduler-history').innerHTML = (history.history||[]).slice(0,10).map(h =>
+      `<div style="padding:4px 8px;margin:2px 0;font-size:.9em">
+        <span style="color:${h.status==='completed'?'#66bb6a':'#ef5350'}">${h.status}</span>
+        <span style="margin-left:8px">${h.job_id}</span>
+        <span style="float:right;opacity:.6">${new Date(h.started_at*1000).toLocaleTimeString()}</span>
+      </div>`
+    ).join('') || '<div style="opacity:.6">No execution history</div>';
+  } catch(e) { console.error('Scheduler load error:', e); }
+}
+
+async function loadIntelligence() {
+  try {
+    await fetch('/api/intelligence/analyze', {method:'POST', headers:{'X-CSRF-Token':csrfToken}});
+    const [statusRes, recsRes] = await Promise.all([
+      fetch('/api/intelligence/status', {headers:{'X-CSRF-Token':csrfToken}}),
+      fetch('/api/intelligence/recommendations', {headers:{'X-CSRF-Token':csrfToken}})
+    ]);
+    const status = await statusRes.json();
+    const recs = await recsRes.json();
+    document.getElementById('intelligence-status').innerHTML =
+      `<b>Analyzers:</b> ${status.analyzer_count} | <b>Active Recs:</b> ${status.active_recommendations}` +
+      (status.last_analysis ? ` | <b>Last:</b> ${new Date(status.last_analysis*1000).toLocaleTimeString()}` : '');
+    const priColors = {low:'#4fc3f7',medium:'#ffd54f',high:'#ff9800',critical:'#ef5350'};
+    document.getElementById('intelligence-recs').innerHTML = (recs.recommendations||[]).map(r =>
+      `<div style="padding:8px;margin:4px 0;background:var(--bg);border-radius:4px;border-left:3px solid ${priColors[r.priority]||'#666'}">
+        <b>${r.title}</b> <span style="color:${priColors[r.priority]}">[${r.priority}]</span>
+        <div style="font-size:.9em;margin-top:4px">${r.description}</div>
+        ${r.action ? `<div style="font-size:.85em;color:var(--accent);margin-top:4px">💡 ${r.action}</div>` : ''}
+      </div>`
+    ).join('') || '<div style="opacity:.6">No recommendations</div>';
+  } catch(e) { console.error('Intelligence load error:', e); }
+}
+
+</script>
+</body>
+</html>
