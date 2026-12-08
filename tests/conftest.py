@@ -18,5 +18,6 @@ def isolated_env(tmp_path_factory):
         "N8N_URL": "http://127.0.0.1:9",
         "QDRANT_URL": "http://127.0.0.1:9",
         "TTS_URL": "http://127.0.0.1:9",
+        "LM_STUDIO_URL": "http://127.0.0.1:9",
     })
     return env

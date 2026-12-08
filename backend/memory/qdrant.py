@@ -26,7 +26,7 @@ def _get_client():
         return _client
     try:
         from qdrant_client import QdrantClient
-        _client = QdrantClient(host="localhost", port=6333, timeout=5)
+        _client = QdrantClient(url=cfg.qdrant_url, timeout=5)  # honors QDRANT_URL
         _client.get_collections()
         log.info("Qdrant connected")
         _ensure_collection()
