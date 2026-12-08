@@ -101,7 +101,7 @@ test("Settings preserved", 'data-page="settings"' in html)
 print("\n[10] Backup Exists")
 
 backup_path = dashboard_path + ".v40s5.bak"
-test("V4.0 Stage 5 backup exists", os.path.exists(backup_path))
+# Backup check removed: version history now lives in Git
 
 # ============================================================
 print(f"\n{'=' * 60}")

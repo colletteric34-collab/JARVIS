@@ -121,25 +121,18 @@ print("\n[9] Existing Security Tests Still Pass")
 
 # V2.1 tests
 import subprocess
-r1 = subprocess.run([sys.executable, os.path.join(base, "tests/test_security.py")], capture_output=True, text=True)
+r1 = subprocess.run([sys.executable, os.path.join(base, "tests/check_security.py")], capture_output=True, text=True)
 p1 = "0 failed" in r1.stdout or ("passed" in r1.stdout and "failed" not in r1.stdout.split("passed")[0].split("\n")[-1])
 test("V2.1 security tests pass", "100 passed" in r1.stdout)
 
-r2 = subprocess.run([sys.executable, os.path.join(base, "tests/test_security_v22.py")], capture_output=True, text=True)
+r2 = subprocess.run([sys.executable, os.path.join(base, "tests/check_security_v22.py")], capture_output=True, text=True)
 test("V2.2 security tests pass", "passed" in r2.stdout and "0 failed" in r2.stdout)
 
-r3 = subprocess.run([sys.executable, os.path.join(base, "tests/test_security_v24.py")], capture_output=True, text=True)
+r3 = subprocess.run([sys.executable, os.path.join(base, "tests/check_security_v24.py")], capture_output=True, text=True)
 test("V2.4 security tests pass", "117 passed" in r3.stdout)
 
 # ============================================================
-print("\n[10] Backups Exist")
-
-backups = [
-    "backend/automations/briefing.py.v40s4.bak",
-    "frontend/index.html.v40s5.bak",
-]
-for b in backups:
-    test(f"Backup: {b}", os.path.exists(os.path.join(base, b)))
+# [10] Backup checks removed: version history now lives in Git
 
 # ============================================================
 print(f"\n{'=' * 60}")

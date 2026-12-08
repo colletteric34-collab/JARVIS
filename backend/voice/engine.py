@@ -3,7 +3,10 @@ import asyncio, io, logging, os, subprocess, tempfile, threading, time, wave
 from typing import Callable
 
 import numpy as np
-import pyaudio
+try:
+    import pyaudio  # optional: pip install ".[voice]"
+except ImportError:  # voice features disabled, rest of JARVIS still works
+    pyaudio = None
 
 from backend.config import cfg
 
@@ -12,7 +15,7 @@ log = logging.getLogger("jarvis.voice")
 RATE = 16000
 CHANNELS = 1
 CHUNK = 512  # 32ms at 16kHz — Silero VAD requires exactly 512 samples at 16kHz
-FORMAT = pyaudio.paInt16
+FORMAT = pyaudio.paInt16 if pyaudio else 8  # 8 == paInt16
 
 WAKE_PHRASES = ["hey jarvis", "jarvis", "hey j"]
 SILENCE_DURATION = 1.2
@@ -129,6 +132,8 @@ class VoiceEngine:
 
     def init(self) -> bool:
         try:
+            if pyaudio is None:
+                raise RuntimeError("pyaudio not installed; voice disabled")
             self.pa = pyaudio.PyAudio()
             info = self.pa.get_default_input_device_info()
             log.info(f"Microphone: {info['name']}")

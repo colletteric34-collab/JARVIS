@@ -26,7 +26,7 @@ case "${1:-}" in
     test)
         echo -e "${CYAN}Running test suite...${NC}"
         source .venv/bin/activate 2>/dev/null || { echo "Run start.sh first to set up"; exit 1; }
-        python3 -m tests.test_jarvis
+        python3 -m pytest -q
         exit $?
         ;;
     stop)

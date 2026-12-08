@@ -7,8 +7,8 @@ from backend.config import cfg
 
 log = logging.getLogger("jarvis.auth")
 
-AUTH_FILE = cfg.base_dir / "database" / "auth.json"
-RATE_DB_PATH = cfg.base_dir / "database" / "rate_limit.db"
+AUTH_FILE = cfg.data_dir / "auth.json"
+RATE_DB_PATH = cfg.data_dir / "rate_limit.db"
 SESSION_DURATION = 86400 * 7  # 7 days
 MAX_LOGIN_ATTEMPTS = 5
 LOCKOUT_DURATION = 300  # 5 minutes

@@ -36,7 +36,7 @@ logging.basicConfig(
     format="%(asctime)s [%(name)s] %(levelname)s: %(message)s",
     handlers=[
         logging.StreamHandler(),
-        logging.FileHandler(cfg.base_dir / "logs" / "jarvis.log"),
+        logging.FileHandler(cfg.logs_dir / "jarvis.log"),
     ],
 )
 log = logging.getLogger("jarvis")

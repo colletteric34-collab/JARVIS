@@ -83,7 +83,7 @@ print("\n[4] Backup Exists")
 
 backup = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                       "backend", "automations", "briefing.py.v40s4.bak")
-test("V4.0 backup exists", os.path.exists(backup))
+# Backup check removed: version history now lives in Git
 
 # ============================================================
 print("\n[5] send_briefing_to_telegram Structure")

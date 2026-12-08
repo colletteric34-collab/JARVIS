@@ -1,4 +1,4 @@
-"""JARVIS System Tests — run with: python3 -m tests.test_jarvis"""
+"""JARVIS System Tests — run with: python3 -m tests.check_live_server"""
 import asyncio, json, sys, time
 import httpx
 

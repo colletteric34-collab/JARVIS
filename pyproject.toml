@@ -22,6 +22,13 @@ voice = [
     "pyaudio>=0.2.14",
     "webrtcvad>=2.0.10",
 ]
+dev = [
+    "pytest>=8.0",
+]
 
 [project.scripts]
 jarvis = "backend.main:main"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]

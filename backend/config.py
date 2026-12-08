@@ -4,12 +4,16 @@ from pathlib import Path
 from dotenv import load_dotenv
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-load_dotenv(BASE_DIR / ".env")
+# Tests set JARVIS_TESTING=1 so they never read real API keys from .env
+if os.getenv("JARVIS_TESTING") != "1":
+    load_dotenv(BASE_DIR / ".env")
 
 class Config:
     base_dir = BASE_DIR
-    logs_dir = BASE_DIR / "logs"
-    db_path = BASE_DIR / "database" / "jarvis.db"
+    # Overridable so tests use a temp folder instead of real data
+    data_dir = Path(os.getenv("JARVIS_DATA_DIR", str(BASE_DIR / "database")))
+    logs_dir = Path(os.getenv("JARVIS_LOG_DIR", str(BASE_DIR / "logs")))
+    db_path = data_dir / "jarvis.db"
 
     host = os.getenv("JARVIS_HOST", "127.0.0.1")
     port = int(os.getenv("JARVIS_PORT", "3001"))

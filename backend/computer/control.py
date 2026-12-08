@@ -2,6 +2,7 @@ from __future__ import annotations
 import shlex, subprocess, os, logging
 from pathlib import Path
 
+from backend.config import cfg
 from backend.security.permissions import permissions
 from backend.memory.store import memory
 
@@ -178,7 +179,7 @@ class ComputerControl:
             return {"success": False, "error": str(e)}
 
     async def screenshot(self) -> dict:
-        out = Path.home() / "JARVIS" / "logs" / "screenshot.png"
+        out = cfg.logs_dir / "screenshot.png"
         try:
             subprocess.run(["screencapture", "-x", str(out)], check=True, timeout=10)
             memory.log_action("computer", "screenshot", {"path": str(out)})
@@ -271,7 +272,7 @@ end tell'''
             if not perm["allowed"]:
                 return {"success": False, "error": perm["reason"]}
 
-        out = Path.home() / "JARVIS" / "logs" / "screenshot.png"
+        out = cfg.logs_dir / "screenshot.png"
         try:
             subprocess.run(["screencapture", "-x", str(out)], check=True, timeout=10)
             # Verify the screenshot was captured
